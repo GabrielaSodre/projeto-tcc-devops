@@ -1,0 +1,58 @@
+name: Teste de carga
+
+# So roda pelo botao "Run workflow". Nao faz parte da CI nem do CD.
+# Sobe a carga em degraus (50 a 1600 req/s) e mostra em qual degrau
+# o servidor sai dos limites (p95 < 500 ms e menos de 1% de falhas).
+
+on:
+  workflow_dispatch:
+
+# Mesmo grupo do CD: um deploy e um teste de carga nunca rodam juntos.
+concurrency:
+  group: deploy-ec2
+  cancel-in-progress: false
+
+jobs:
+  carga:
+    name: Carga em degraus
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Baixar o script do k6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Instalar o k6
+        uses: grafana/setup-k6-action@43b9fc21641a76002687994433dd586f56e791b1 # v1.2.2
+
+      - name: Conferir o secret
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          if [ -z "$EC2_HOST" ]; then
+            echo "Falta o secret EC2_HOST."
+            exit 1
+          fi
+
+      - name: Rodar a carga em degraus
+        # Um degrau fora do limite deixa a execucao vermelha.
+        # Isso e o resultado do teste, e nao um erro do fluxo.
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          echo "Inicio: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          set +e
+          k6 run -e HOST="$EC2_HOST" k6/carga-em-degraus.js 2>&1 | tee resultado-k6.txt
+          CODIGO=${PIPESTATUS[0]}
+          echo "Fim: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          # O GitHub esconde o secret no log, mas nao no arquivo guardado.
+          sed -i "s/$EC2_HOST/EC2_HOST/g" resultado-k6.txt
+          exit "$CODIGO"
+
+      - name: Guardar o resultado
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resultado-k6
+          path: resultado-k6.txt
