@@ -1,7 +1,7 @@
 name: Teste de carga
 
 # So roda pelo botao "Run workflow". Nao faz parte da CI nem do CD.
-# Sobe a carga em degraus (50 a 1600 req/s) e mostra em qual degrau
+# Sobe a carga em degraus (50 a 6400 req/s) e mostra em qual degrau
 # o servidor sai dos limites (p95 < 500 ms e menos de 1% de falhas).
 
 on:
