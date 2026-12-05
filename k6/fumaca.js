@@ -1,3 +1,6 @@
+// Teste de fumaca do CD: carga leve (10 usuarios virtuais, 30 s), so para gerar
+// o trafego que o Prometheus julga depois do deploy. Nao mede a capacidade.
+// O teste de carga de verdade e o k6/carga-em-degraus.js (fluxo "Teste de carga").
 import http from 'k6/http';
 import { sleep } from 'k6';
 

@@ -125,14 +125,14 @@ jobs:
         # Roda dentro da EC2, contra 127.0.0.1. O trafego nao sai da maquina.
         run: bash deploy/ssm.sh deploy/health-check.sh
 
-      - name: Teste de carga (k6)
+      - name: Teste de fumaca (k6)
         # Gera o trafego que o Prometheus vai julgar no passo seguinte.
         # A hora de inicio marca o comeco da janela da consulta.
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
         run: |
           echo "INICIO_K6=$(date +%s)" >> "$GITHUB_ENV"
-          k6 run -e HOST="$EC2_HOST" k6/carga.js
+          k6 run -e HOST="$EC2_HOST" k6/fumaca.js
 
       - name: Verificar as metricas no Prometheus
         id: metricas
